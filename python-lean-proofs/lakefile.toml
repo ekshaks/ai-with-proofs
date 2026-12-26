@@ -1,0 +1,8 @@
+name = "python-lean-proofs"
+defaultTargets = ["CedarChain", "Long_vs_Modular"]
+
+[[lean_lib]]
+name = "CedarChain"
+
+[[lean_lib]]
+name = "Long_vs_Modular"
