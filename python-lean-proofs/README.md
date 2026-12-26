@@ -36,17 +36,40 @@ It imports `CedarChain.lean`, and proves the same theorem twice more:
 
 Compare the two to see what splitting a proof into lemmas costs and gives.
 
-## Run it
+## Try it yourself
+
+The best way to learn the process is to break the code yourself. Three steps get you running:
 
 ```bash
-curl https://elan.lean-lang.org/elan-init.sh -sSf | sh   # install Lean
-lake build                                               # "Build completed successfully": every proof passes
-python3 test_cedar.py                                    # the plain test
-python3 agree_test.py 500                                # Python and Lean agree
+# 1. Install Lean
+curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
+
+# 2. Get the files
+git clone https://github.com/ekshaks/ai-with-proofs
+cd ai-with-proofs/python-lean-proofs
+
+# 3. Check every proof
+lake build
 ```
 
-## Break it
+When Lean accepts every proof, it prints "Build completed successfully". Start with `CedarChain.lean`, then read `Long_vs_Modular.lean`. To see the proof objects at each line, open a file in VS Code with the **Lean 4** extension, and put the cursor on a line. The Infoview panel shows what is known, and what is still to show (after `⊢`).
 
-In `CedarChain.lean`, change `&&` to `||` in `isAuthorized` and in `guard`, then run `lake build` again.
-The first error is at step 2a of the short proof: Lean says that `permits` must be empty.
-Lean also reports errors further down, because the AI default proof and the examples break too.
+Run the Python side too:
+
+```bash
+python3 test_cedar.py        # the plain test
+python3 agree_test.py 500    # Python and Lean agree on 500 random inputs
+```
+
+Then break the code. In `CedarChain.lean`, change `&&` to `||` in `isAuthorized` and in `guard`, and run `lake build` again. The first error is at step 2a of the short proof:
+
+```text
+error: unsolved goals
+...
+forbids_not_empty : (forbids req policies).isEmpty = false
+⊢ permits req policies = []
+```
+
+Lean says that, to make the guard false, `permits` must now be empty. That is the bug: a matching permit now wins over a matching forbid. Lean also reports errors further down, because the AI default proof and the examples break too.
+
+To learn more: [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) and [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_in_lean4/).
