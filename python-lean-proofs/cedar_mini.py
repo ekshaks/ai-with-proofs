@@ -41,3 +41,7 @@ def is_authorized(req: Request, policies: list[Policy]) -> str:
     forbids = matching_policies("forbid", policies, req)
     permits = matching_policies("permit", policies, req)
     return "allow" if not forbids and permits else "deny"
+    # TRY THIS: break the code. Replace the line above with
+    #     return "allow" if not forbids or permits else "deny"   # bug
+    # Then a matching permit wins over a matching forbid, and test_cedar.py fails.
+    # Make the same change in CedarChain.lean (see the TRY THIS comments there).

@@ -51,6 +51,11 @@ def isAuthorized (req : Request) (policies : List Policy) : String :=
   let forbids := matchingPolicies "forbid" policies req
   let permits := matchingPolicies "permit" policies req
   if forbids.isEmpty && !permits.isEmpty then "allow" else "deny"
+  -- TRY THIS: break the code. Change `&&` to `||` in the line above, and in `guard` below:
+  --   if forbids.isEmpty || !permits.isEmpty then "allow" else "deny"   -- bug
+  -- Then run `lake build`. The first error is at step 2a of the short proof:
+  --   ⊢ permits req policies = []
+  -- To make the guard false, Lean now needs permits to be empty. That is the bug.
 
 /-! ## 3. Spec (translated from the Python test) -/
 
@@ -78,6 +83,9 @@ def permits (req : Request) (policies : List Policy) : List String :=
 
 def guard (req : Request) (policies : List Policy) : Bool :=
   (forbids req policies).isEmpty && !(permits req policies).isEmpty
+  -- TRY THIS (with the change in isAuthorized above): change `&&` to `||` here too,
+  -- because guard mirrors the code:
+  --   (forbids req policies).isEmpty || !(permits req policies).isEmpty   -- bug
 
 -- The link: isAuthorized is "if guard then allow else deny".
 -- `rfl` means both sides are the same once the names are written out.
