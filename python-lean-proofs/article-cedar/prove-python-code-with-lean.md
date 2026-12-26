@@ -17,7 +17,7 @@ A proof does. A proof says: for every possible input, this is true. Lean is a po
 
 So here is a tempting idea. Give your code and your test to Claude or Codex. Ask for a Lean spec, Lean code and a Lean proof. You get all three back, and Lean says "proved". The proof can look like this:
 
-```lean
+```lean4
 theorem forbid_trumps_permit_ai (req : Request) (policies : List Policy)
     (h : SomeForbidMatches req policies) : isAuthorized req policies = "deny" := by
   obtain ⟨p, hmem, heff, hsat⟩ := h
@@ -32,11 +32,13 @@ theorem forbid_trumps_permit_ai (req : Request) (policies : List Policy)
   · rfl
 ```
 
-Lean accepts it. But can you see the idea in it? Most reviewers cannot. The idea behind this proof is simple, and you will see it in section 4. In this Lean, it is hidden. And if you cannot read the proof, you cannot tell what it proves.
+**Lean accepts it. But can you see the idea in it?** Most reviewers cannot. The idea behind this proof is simple, and you will see it in section 4. In this Lean, it is hidden. And if you cannot read the proof, you cannot tell what it proves.
 
 To get a proof that makes sense, you must make it in a controlled way. This article shows you that process, end to end, on real code.
 
 **Who this is for:** Python developers who use AI to write code, and want more trust than tests give. You need no maths and no Lean.
+
+You can also [read this article as an interactive page](/static/writings/prove-python-code-with-lean/explainer.html). It steps through the whole chain, from Python to proof.
 
 ## 2. From Python test to Lean proof: the process
 
@@ -70,8 +72,6 @@ Here is the process. We follow it for the rest of the article.
 4. Have AI write the Lean proof, so that it follows the English proof.
 5. Split the Lean proof into one small lemma per step.
 
-![The process: Python code and test, then Lean code and spec, then an English proof, then a Lean proof. You check the first two links, and Lean checks the last one](/static/images/writings/prove-python-code-with-lean/fig1-process.svg)
-
 ## 3. Translate to Lean
 
 The first two steps are translations. Let us start with the code.
@@ -83,12 +83,12 @@ We wrote the Python in a functional style. It has no loops and no variables that
 | `@dataclass` | `structure` |
 | `Optional[str]` | `Option String` |
 | `[p.id for p in policies if ...]` | `policies.filterMap ...` |
-| `x and y`, `x or y` | `x && y`, `x \|\| y` |
+| `x and y`, `x or y` | `x && y`, <code>x &#124;&#124; y</code> |
 | `a if cond else b` | `if cond then a else b` |
 
 Here is `is_authorized` in Lean. Compare it with the Python in section 2: it has the same shape.
 
-```lean
+```lean4
 def isAuthorized (req : Request) (policies : List Policy) : String :=
   let forbids := matchingPolicies "forbid" policies req
   let permits := matchingPolicies "permit" policies req
@@ -97,7 +97,7 @@ def isAuthorized (req : Request) (policies : List Policy) : String :=
 
 The code was the easy part. Now the test. In Lean, it becomes a *spec*: a statement that must be true for every input. `any(...)` becomes "there exists", written `∃`.
 
-```lean
+```lean4
 def SomeForbidMatches (req : Request) (policies : List Policy) : Prop :=
   ∃ p ∈ policies, p.effect = "forbid" ∧ policyMatches p req = true
 ```
@@ -182,7 +182,7 @@ Rules:
 
 Here is what it gave back. Compare it with the proof in section 1. The AI did the same work, but the shape is now yours.
 
-```lean
+```lean4
 theorem forbid_trumps_permit (h : SomeForbidMatches req policies) :
     isAuthorized req policies = "deny" := by
   obtain ⟨p, p_in_list, p_is_forbid, p_matches⟩ := h
@@ -206,7 +206,7 @@ Two of the rules do most of the work.
 
 **Proof names that mirror the Python.** The Python has `forbids` and `permits`. The proof uses the same names, and adds `guard` for the `if` test. They live in the proof section only, so the code does not change. One line links them to the code:
 
-```lean
+```lean4
 theorem isAuthorized_eq :
     isAuthorized req policies = if guard req policies then "allow" else "deny" := rfl
 ```
@@ -225,7 +225,7 @@ Step 1b is the nicest one to see. It is a `match` on the list. A list is either 
 
 The long proof shows every step, but it is long, and the four English steps get lost in it again. So we split it: one lemma per step. The main theorem then reads exactly like the English proof.
 
-```lean
+```lean4
   obtain ⟨p, p_in_list, p_is_forbid, p_matches⟩ := h
   have p_in_forbids      := step1a_id_in_forbids p_in_list p_is_forbid p_matches
   have forbids_not_empty := step1b_not_empty p_in_forbids
